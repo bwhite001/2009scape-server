@@ -10,12 +10,22 @@ import kotlin.math.min
 
 class PoisonedWeaponListeners : InteractionListener {
     override fun defineListeners() {
-        val poisons = intArrayOf(Items.WEAPON_POISON_187, Items.WEAPON_POISON_PLUS_5937, Items.WEAPON_POISON_PLUS_PLUS_5940)
+        // weapon-poison item id -> potency tier (0 = poison, 1 = poison+, 2 = poison++)
+        val poisonTiers = mapOf(
+            Items.WEAPON_POISON_187 to 0,
+            Items.WEAPON_POISON_188 to 0,
+            Items.WEAPON_POISON_1465 to 0,
+            Items.WEAPON_POISON_PLUS_5937 to 1,
+            Items.WEAPON_POISON_PLUS_5938 to 1,
+            Items.WEAPON_POISON_PLUS_PLUS_5940 to 2,
+            Items.WEAPON_POISON_PLUS_PLUS_5941 to 2
+        )
+        val poisons = poisonTiers.keys.toIntArray()
         val poisonableItems = PoisonSets.itemMap.keys.toIntArray()
         val poisonedItems = PoisonSets.itemMap.values.toIntArray()
 
         onUseWith(IntType.ITEM, poisons, *poisonableItems){ player, used, with ->
-            val index = poisons.indexOf(used.id)
+            val index = poisonTiers[used.id]!!
             val product = PoisonSets.itemMap[with.id]!![index]
             val amt = min(5, with.asItem().amount)
 
