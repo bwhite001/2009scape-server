@@ -379,7 +379,7 @@ public enum SummoningPouch {
 	/**
 	 * Represents a swamp titan pouch.
 	 */
-	SWAMP_TITAN_POUCH(63, 12776, 85, 373.6, 7329, 4.2, 9, false, new Item(12160), new Item(10149), new Item(12155), new Item(12183, 150)),
+	SWAMP_TITAN_POUCH(63, 12776, 85, 373.6, 7330, 4.2, 9, false, new Item(12160), new Item(10149), new Item(12155), new Item(12183, 150)),
 
 	/**
 	 * Represents a geyser titan pouch.
