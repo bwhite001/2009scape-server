@@ -5,6 +5,7 @@ import core.game.component.Component
 import core.game.node.Node
 import core.game.node.entity.player.Player
 import core.game.node.entity.skill.Skills
+import core.game.system.task.Pulse
 import core.game.world.map.Direction
 import core.game.world.map.Location
 import core.tools.RandomFunction
@@ -192,14 +193,22 @@ object PlunderUtils {
         if(RandomFunction.roll(chance))
         {
             expel(player, true)
-            runTask(player, 2)
-            {
-                addItemOrDrop(player, Items.PHARAOHS_SCEPTRE_9050)
-                sendNews("${player.username} has received a Pharaoh's Sceptre while doing Pyramid Plunder!")
-            }
+            grantScepter(player)
             return true
         }
         return false
+    }
+
+    fun grantScepter(player: Player)
+    {
+        // Deliver on the world Pulser so player movement cannot cancel it (see PharaohSceptre.kt).
+        submitWorldPulse(object : Pulse(2, player) {
+            override fun pulse(): Boolean {
+                addItemOrDrop(player, Items.PHARAOHS_SCEPTRE_9050)
+                sendNews("${player.username} has received a Pharaoh's Sceptre while doing Pyramid Plunder!")
+                return true
+            }
+        })
     }
 
     fun getSarcophagusXp(player: Player) : Double
