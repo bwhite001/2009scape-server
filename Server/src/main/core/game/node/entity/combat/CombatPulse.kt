@@ -330,7 +330,7 @@ class CombatPulse(
      * @param ticks The amount of ticks to delay the next attack with.
      */
     fun delayNextAttack(ticks: Int) {
-        nextAttack += ticks
+        nextAttack = GameWorld.ticks + ticks
     }
 
     /**

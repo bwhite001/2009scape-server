@@ -14,6 +14,7 @@ import core.game.node.entity.combat.equipment.WeaponInterface
 import core.game.node.entity.player.link.prayer.PrayerType
 import core.game.node.entity.skill.Skills
 import core.game.node.item.Item
+import core.game.world.GameWorld
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.rs09.consts.Items
@@ -38,6 +39,19 @@ class CombatTests {
             val baselineMelee = testMeleeHandler.calculateHit(p, p, 1.0)
             p.properties.bonuses[11] = 250
             Assertions.assertEquals(baselineMelee, testMeleeHandler.calculateHit(p, p, 1.0))
+        }
+    }
+
+    @Test
+    fun comboEatingDoesNotStackAttackDelay() {
+        TestUtils.getMockPlayer("comboeat").use { p ->
+            val cp = p.properties.combatPulse
+            // Simulate two eat events in the same tick window (e.g. shark then karambwan).
+            cp.delayNextAttack(3)
+            cp.delayNextAttack(3)
+            // Both events should resolve to the same fixed floor, not accumulate.
+            Assertions.assertEquals(GameWorld.ticks + 3, cp.getNextAttack(),
+                "combo-eating must not stack attack delay (expected now+3, cumulative bug gives more)")
         }
     }
 
