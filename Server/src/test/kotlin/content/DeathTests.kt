@@ -29,6 +29,25 @@ class DeathTests {
         Assertions.assertEquals(type, grave.type)
     }
 
+    @Test fun graveInspectTextShowsTimeSinceDeathNotTimeRemaining() {
+        val grave = GraveController.produceGrave(GraveType.ORNATE_GS)
+        grave.ownerUsername = "Tester"
+        grave.ticksRemaining = secondsToTicks(83 * 60)   // ~83 minutes remaining
+        grave.ticksSinceDeath = 130                       // 78 seconds -> "1 minute" elapsed
+
+        val text = grave.retrieveFormattedText()
+        Assertions.assertEquals("1 minute", grave.getFormattedTimeSinceDeath())
+        Assertions.assertTrue(text.contains("1 minute ago"), "text should show time since death, got: $text")
+        // the @mins placeholder must resolve to time-since-death, not time-remaining
+        Assertions.assertNotEquals(grave.getFormattedTimeSinceDeath(), grave.getFormattedTimeRemaining())
+    }
+
+    @Test fun graveSetupFromJsonRestoresTimeSinceDeath() {
+        val grave = GraveController.produceGrave(GraveType.ORNATE_GS)
+        grave.setupFromJsonParams(-1, secondsToTicks(83 * 60), Location.create(0, 0, 0), emptyArray(), "Tester", 250)
+        Assertions.assertEquals(250, grave.ticksSinceDeath)
+    }
+
     @Test fun graveInitializedWithItemsShouldInitializeCorrectly() {
         val inventory = arrayOf(
                 Items.RUNE_SCIMITAR_1333.asItem(),

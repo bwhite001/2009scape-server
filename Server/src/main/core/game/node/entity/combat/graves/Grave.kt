@@ -26,6 +26,7 @@ class Grave : AbstractNPC {
     var ownerUid: Int = -1
 
     var ticksRemaining = -1
+    var ticksSinceDeath = 0
 
     constructor() : super(NPCs.GRAVESTONE_6571, Location.create(0,0,0), false)
     private constructor(id: Int, location: Location) : super(id, location)
@@ -94,9 +95,10 @@ class Grave : AbstractNPC {
         sendMessage(player, colorize("%RBecause of your current gravestone, you have ${type.durationMinutes} minutes to get your items back."))
     }
 
-    fun setupFromJsonParams(playerUid: Int, ticks: Int, location: Location, items: Array<Item>, username: String) {
+    fun setupFromJsonParams(playerUid: Int, ticks: Int, location: Location, items: Array<Item>, username: String, ticksSinceDeath: Int) {
         this.ownerUid = playerUid
         this.ticksRemaining = ticks
+        this.ticksSinceDeath = ticksSinceDeath
         this.location = location
         this.isRespawn = false
         this.isWalks = false
@@ -166,11 +168,18 @@ class Grave : AbstractNPC {
     fun retrieveFormattedText(): String {
         return type.text
             .replace("@name", ownerUsername)
-            .replace("@mins", getFormattedTimeRemaining())
+            .replace("@mins", getFormattedTimeSinceDeath())
     }
 
     fun getFormattedTimeRemaining() : String {
         val seconds = ticksToSeconds(ticksRemaining)
+        val timeQty = if (seconds / 60 > 0) seconds / 60 else seconds
+        val timeUnit = (if (seconds / 60 > 0) "minute" else "second") + if (timeQty > 1) "s" else ""
+        return "$timeQty $timeUnit"
+    }
+
+    fun getFormattedTimeSinceDeath() : String {
+        val seconds = ticksToSeconds(ticksSinceDeath)
         val timeQty = if (seconds / 60 > 0) seconds / 60 else seconds
         val timeUnit = (if (seconds / 60 > 0) "minute" else "second") + if (timeQty > 1) "s" else ""
         return "$timeQty $timeUnit"
