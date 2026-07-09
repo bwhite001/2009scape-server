@@ -5858,8 +5858,32 @@
     "charm": [
       {
         "minAmount": "1",
-        "weight": "1000.0",
+        "weight": "58.3163",
         "id": "0",
+        "maxAmount": "1"
+      },
+      {
+        "minAmount": "1",
+        "weight": "36.367",
+        "id": "12158",
+        "maxAmount": "1"
+      },
+      {
+        "minAmount": "1",
+        "weight": "2.4356",
+        "id": "12159",
+        "maxAmount": "1"
+      },
+      {
+        "minAmount": "1",
+        "weight": "2.4642",
+        "id": "12160",
+        "maxAmount": "1"
+      },
+      {
+        "minAmount": "1",
+        "weight": "0.4168",
+        "id": "12163",
         "maxAmount": "1"
       }
     ],
