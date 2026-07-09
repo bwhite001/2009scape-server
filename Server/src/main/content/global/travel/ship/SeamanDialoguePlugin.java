@@ -44,10 +44,15 @@ public class SeamanDialoguePlugin extends DialoguePlugin {
         return new SeamanDialoguePlugin(player);
     }
 
+    public static boolean shouldShowIncompleteNotice(Player player, boolean payFare) {
+        return payFare && !player.getQuestRepository().isComplete(Quests.PIRATES_TREASURE);
+    }
+
     @Override
     public boolean open(Object... args) {
         npc = (NPC) args[0];
-        if (args.length > 1 && player.getQuestRepository().isComplete(Quests.PIRATES_TREASURE)) {
+        boolean payFare = args.length > 1;
+        if (payFare && player.getQuestRepository().isComplete(Quests.PIRATES_TREASURE)) {
 			if (player.getEquipment().get(EquipmentContainer.SLOT_RING) != null && player.getEquipment().get(EquipmentContainer.SLOT_RING).getId() == Items.RING_OF_CHAROSA_6465) {
 				travel();
 			} else if (player.getAchievementDiaryManager().getDiary(DiaryType.KARAMJA).isComplete(0)) {
@@ -56,7 +61,8 @@ public class SeamanDialoguePlugin extends DialoguePlugin {
 				pay(30);
 			}
             return true;
-        } else {
+        }
+        if (shouldShowIncompleteNotice(player, payFare)) {
             player.getPacketDispatch().sendMessage("You may only use the Pay-fare option after completing Pirate's Treasure.");
         }
         interpreter.sendDialogues(npc, FacialExpression.HALF_GUILTY, "Do you want to go on a trip to Karamja?");
