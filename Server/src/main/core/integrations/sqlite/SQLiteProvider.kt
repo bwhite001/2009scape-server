@@ -59,33 +59,38 @@ class SQLiteProvider (private val path: String, private val expectedTables: Hash
     }
 
     fun run (closure: (conn: Connection) -> Unit) {
-        dbRunLock.tryLock(10000L, TimeUnit.MILLISECONDS)
-
-        connectionRefs++
-        val con = connect()
-        closure.invoke(con)
-        connectionRefs--
-
-        if(connectionRefs == 0) {
-            con.close()
+        if (!dbRunLock.tryLock(10000L, TimeUnit.MILLISECONDS)) {
+            log(this::class.java, Log.ERR, "Timed out (10s) acquiring dbRunLock; skipping DB operation.")
+            return
         }
-
-        dbRunLock.unlock()
+        try {
+            connectionRefs++
+            val con = connect()
+            try {
+                closure.invoke(con)
+            } finally {
+                connectionRefs--
+                if (connectionRefs == 0) con.close()
+            }
+        } finally {
+            dbRunLock.unlock()
+        }
     }
 
-    private fun connect(): Connection
-    {
-        obtainConnectionLock.tryLock(10000L, TimeUnit.MILLISECONDS)
-
-        if (connection == null || connection!!.isClosed)
-        {
-            val ds = SQLiteDataSource()
-            ds.url = "jdbc:sqlite:$sqlitePath"
-            connection = ds.connection
+    private fun connect(): Connection {
+        if (!obtainConnectionLock.tryLock(10000L, TimeUnit.MILLISECONDS)) {
+            throw IllegalStateException("Timed out (10s) acquiring obtainConnectionLock.")
         }
-
-        obtainConnectionLock.unlock()
-        return connection!!
+        try {
+            if (connection == null || connection!!.isClosed) {
+                val ds = SQLiteDataSource()
+                ds.url = "jdbc:sqlite:$sqlitePath"
+                connection = ds.connection
+            }
+            return connection!!
+        } finally {
+            obtainConnectionLock.unlock()
+        }
     }
 
     companion object {
