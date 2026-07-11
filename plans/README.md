@@ -13,13 +13,23 @@ scoped as a standalone, upstream-contributable change.
 
 | Plan | Title | Priority | Effort | Depends on | Status |
 |------|-------|----------|--------|------------|--------|
-| 001  | SQLiteProvider releases lock/connection on exception | P1 | S | — | TODO |
-| 002  | GE update worker survives a bad offer | P1 | S | — | TODO |
-| 003  | Upgrade MySQL/SQLite JDBC drivers off CVE versions | P1 | S | — | TODO |
-| 004  | Characterization test for account save/load round-trip | P2 | M | — | TODO |
-| 005  | Warn on auth-disabled startup; align insecure default | P2 | S | — | TODO |
+| 001  | SQLiteProvider releases lock/connection on exception | P1 | S | — | DONE |
+| 002  | GE update worker survives a bad offer | P1 | S | — | DONE |
+| 003  | Upgrade MySQL/SQLite JDBC drivers off CVE versions | P1 | S | — | DONE |
+| 004  | Characterization test for account save/load round-trip | P2 | M | — | DONE |
+| 005  | Warn on auth-disabled startup (default-flip descoped) | P2 | S | — | DONE (partial) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (one-line reason) | REJECTED (one-line rationale)
+
+Executed via subagent-driven-development on branch `improve-batch` (2026-07-11).
+All landed with `./mvnw verify` green (265 tests + detekt) and per-task code review.
+
+**005 partial:** the startup **warning** landed (`fix(auth): warn loudly on startup when authentication is disabled`). The
+second half — flipping the `NOAUTH_DEFAULT_ADMIN` source default `true`→`false` —
+was **dropped**: it broke `DevelopmentAuthenticatorTests.loginToUnregisteredAccountCreatesIt`
+(asserts no-auth accounts get admin rights) and contradicts the project's own
+`Server/src/test/resources/test.conf` (`noauth_default_admin = true`), i.e. the
+default is upstream-intended. Deferred below.
 
 ## Dependency notes
 
@@ -37,6 +47,12 @@ Status values: TODO | IN PROGRESS | DONE | BLOCKED (one-line reason) | REJECTED 
 From the full audit; recorded so they are not re-audited next run.
 
 Deferred (real, lower leverage — revisit on request):
+- **Flip `NOAUTH_DEFAULT_ADMIN` source default to `false`** (`ServerConstants.kt:18`) —
+  descoped from plan 005. Only reachable when config isn't parsed (parser already
+  defaults it `false`), and it conflicts with `test.conf` + a test that assert
+  no-auth=admin. Revisit only if upstream wants secure-by-default no-auth; would
+  require updating `DevelopmentAuthenticatorTests.loginToUnregisteredAccountCreatesIt`
+  and `test.conf`.
 - **Container.remove returns true for amount<1** (`Container.java:338-340`) — MED
   confidence item/coin leak; needs a caller sweep first. Worth a follow-up plan.
 - **Daily-restart check is second-precise** (`MajorUpdateWorker.kt:61`) — MED;
