@@ -64,8 +64,8 @@ class SQLiteProvider (private val path: String, private val expectedTables: Hash
             return
         }
         try {
-            connectionRefs++
             val con = connect()
+            connectionRefs++
             try {
                 closure.invoke(con)
             } finally {
