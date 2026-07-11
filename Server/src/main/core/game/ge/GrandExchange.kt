@@ -36,16 +36,23 @@ class GrandExchange : StartupListener, Commands {
 
         Thread {
             Thread.currentThread().name = "GE Update Worker"
-            while(true) {
-                var offer = pendingOffers.takeFirst()
-                offer.writeNew()
-                offer = getOfferByUid(offer.uid) ?: continue
-                selectPotentialMatches(offer).asSequence()
-                    .sortedBy { if (offer.sell) -it.offeredValue else it.offeredValue }
-                    .filter { if (offer.sell) it.offeredValue >= offer.offeredValue else it.offeredValue <= offer.offeredValue }
-                    .forEach { match -> exchange(offer, match) }
-                if (!offer.isBot && offer.amountLeft > 0 && !offer.sell)
-                    tryExchangeWithBots(offer)
+            while (true) {
+                try {
+                    var offer = pendingOffers.takeFirst()
+                    offer.writeNew()
+                    offer = getOfferByUid(offer.uid) ?: continue
+                    selectPotentialMatches(offer).asSequence()
+                        .sortedBy { if (offer.sell) -it.offeredValue else it.offeredValue }
+                        .filter { if (offer.sell) it.offeredValue >= offer.offeredValue else it.offeredValue <= offer.offeredValue }
+                        .forEach { match -> exchange(offer, match) }
+                    if (!offer.isBot && offer.amountLeft > 0 && !offer.sell)
+                        tryExchangeWithBots(offer)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    break
+                } catch (e: Throwable) {
+                    log(this::class.java, Log.ERR, "GE Update Worker caught an error processing an offer; continuing. ${e.message}")
+                }
             }
         }.start()
 
