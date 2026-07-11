@@ -5,10 +5,21 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.rs09.consts.Items
 import core.game.node.item.Item
+import content.data.Quests
+import core.game.node.entity.player.link.quest.Quest
+import core.game.node.entity.player.link.quest.QuestRepository
 
 class AccountSaveLoadTests {
     init {
         TestUtils.preTestSetup()
+    }
+
+    // Plugin scanning (which would normally auto-register the real quest catalogue via
+    // ClassScanner) doesn't run in the test harness, so QuestRepository starts out with
+    // no quests known at all. Register a throwaway quest directly - same pattern used by
+    // QuestTests.kt - so we can drive real quest-completion state through the actual API.
+    class TestSaveLoadQuest : Quest(Quests.TEST_QUEST, 0, 0, 5, 1, 0, 1, 2) {
+        override fun newInstance(`object`: Any?): Quest = this
     }
 
     @Test
@@ -40,14 +51,26 @@ class AccountSaveLoadTests {
 
     @Test
     fun skillsAndQuestPointsSurviveRelog() {
+        // Register before the player is created: QuestRepository's per-player stage map
+        // is seeded from the static quest catalogue at construction time.
+        QuestRepository.register(TestSaveLoadQuest())
+
         val player = getMockPlayer("saveload-progress")
         player.skills.addExperience(core.game.node.entity.skill.Skills.WOODCUTTING, 10_000.0)
         val xpBefore = player.skills.getExperience(core.game.node.entity.skill.Skills.WOODCUTTING)
+
+        // Drive real quest progress through the actual completion API (not just setting
+        // `points` directly, which is derived from quest stages and gets recomputed on
+        // parse - see QuestRepository.parse()/syncPoints()). This genuinely exercises the
+        // save/load round-trip of quest state.
+        player.questRepository.getQuest(Quests.TEST_QUEST)!!.finish(player)
         val qpBefore = player.questRepository.points
+        Assertions.assertTrue(qpBefore > 0, "quest completion should have awarded points")
 
         player.relog()
 
         Assertions.assertEquals(xpBefore, player.skills.getExperience(core.game.node.entity.skill.Skills.WOODCUTTING), 0.001)
         Assertions.assertEquals(qpBefore, player.questRepository.points)
+        Assertions.assertTrue(player.questRepository.isComplete(Quests.TEST_QUEST))
     }
 }
